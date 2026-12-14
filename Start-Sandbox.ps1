@@ -20,7 +20,7 @@ foreach ($file in @($game, $runtime)) {
 }
 
 $expectedHash = if ($Mode -eq 'Recovery') {
-    'F41D56FC53E4FBC91AB59D521D291D038B202930ADE7FEE6B9AF2BC76E6FEF42'
+    '284C4C41969D2B4ECEDD94AFA16923358EDB033F5811BB66C408A13369AA3BC5'
 } else {
     '177CBD36C696A27C36BA0200BAC8768408BCB9600CBFCFAF03276DCE795F526D'
 }
@@ -80,8 +80,10 @@ $settings = @{
     FATALITY_FREEROAM_HOLD = 'all'
 }
 if ($Mode -eq 'Recovery') {
-    $settings['LARP_UPSCALER'] = 'fsr'
-    $settings['LARP_FRAME_RATE'] = '120'
+    $settings['LARP_UPSCALER'] = 'off'
+    $settings['LARP_FRAME_RATE'] = '60'
+    $settings['LARP_PIPELINE_CACHE_DIR'] = Join-Path $tests "recovery-pipelines-$($expectedHash.Substring(0, 12))"
+    $settings['LARP_D3D12_DRED'] = '1'
     $settings['FATALITY_FREEROAM_RECOVERY'] = '1'
 }
 
