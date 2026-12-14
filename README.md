@@ -14,8 +14,8 @@ This standalone repository contains the launcher source, build fingerprints, and
 | Maps | Both the in-game map and the full pause-menu map worked on the map baseline. |
 | Repeat terms prompt | Stopped repeating when the same locally initialized sandbox profile was carried forward. The launcher does not answer consent prompts. |
 | Account Picker | Still requires confirmation. A direct skip without simulated input remains open. |
-| Death recovery | Partial recovery observed on the first recovery candidate. A full return to controllable free roam needs repeat testing. |
-| Arrest recovery | The first recovery candidate stalled on BUSTED. A revised build is ready to test and has not been confirmed in-game. |
+| Death recovery | Verified locally | The safe-return build recovered the player after death during the 720p test. Repeat the check on the newest build. |
+| Arrest recovery | Updated candidate | BUSTED still blocked recovery in the last test. The new build repeats arrest cleanup after relocating the player. This revision still needs an in-game test. |
 | ReVIvedMP multiplayer | Join, Host, and respawn synchronization with two clients remain to be validated. |
 
 ## Prerequisites
@@ -28,7 +28,7 @@ This standalone repository contains the launcher source, build fingerprints, and
 | Mode | Runtime SHA-256 |
 | --- | --- |
 | MapBaseline | `177CBD36C696A27C36BA0200BAC8768408BCB9600CBFCFAF03276DCE795F526D` |
-| Recovery | `F41D56FC53E4FBC91AB59D521D291D038B202930ADE7FEE6B9AF2BC76E6FEF42` |
+| Recovery | `284C4C41969D2B4ECEDD94AFA16923358EDB033F5811BB66C408A13369AA3BC5` |
 
 ## Set up the test
 
@@ -54,22 +54,22 @@ Every run gets its own data directory under `sixm-sandbox`. After a normal exit 
 
 ### Death and arrest recovery test
 
-Keep the recovery executable in its own runtime `bin` folder with the runtime support libraries it needs. Do not put the OptiScaler `dxgi.dll` proxy beside that executable. The recovery recipe uses FSR, a 120 FPS cap, 1080p, frame generation off, and the same established shader cache. A previous startup crash occurred during graphics initialization before the recovery feature ran. This setup isolates that proxy from the test.
+Keep the recovery executable in its own runtime `bin` folder with the runtime support libraries it needs. Do not put the OptiScaler `dxgi.dll` proxy beside that executable. The recovery recipe uses the game's own upscaler at 1080p with a 60 FPS cap and frame generation off. It uses a separate pipeline cache and records Direct3D device-loss details. A previous startup crash occurred during graphics initialization before the recovery feature ran. This setup isolates that proxy from the test.
 
 ~~~powershell
 pwsh -NoProfile -File .\Start-Sandbox.ps1 -Mode Recovery `
   -LarpRoot 'E:\Sandbox\Larp' `
   -GameExe 'E:\Game\game_scarlett_master.exe' `
-  -RuntimeExe 'E:\Sandbox\Recovery\bin\larp-freeroam-respawn-arrest.exe'
+  -RuntimeExe 'E:\Sandbox\Recovery\bin\larp-freeroam-safe-arrest.exe'
 ~~~
 
-Once you reach free roam, test death and arrest in separate launches. Wait about ten seconds after each event. A passing result means you regain movement and camera control, can open the full pause map, and remain in free roam. If the game hangs, record whether the death or BUSTED screen stayed visible, whether the screen faded, and what the last recovery message in the log said.
+Once you reach free roam, test death and arrest in separate launches. Wait about ten seconds after each event. A passing result means you regain movement and camera control, can open the full pause map, and remain in free roam. If the game hangs, record whether the death or BUSTED screen stayed visible, whether the screen faded, and what the last recovery message in the log said. Before testing, stand on safe ground without a wanted level, then walk at least 35 metres to a second clear spot. The runtime can use the farther of two recorded safe points when returning the player.
 
 ## How startup works
 
 The launcher validates the runtime by hash, selects Series S, and passes `--sandbox -- -skipToIIS`. The modified runtime’s free-roam hook uses direct startup and a broad story-script hold. Intro movie skipping is separate from the Account Picker. The launcher isolates game data and keeps the working shader cache in place. External mods are disabled in these offline tests.
 
-The recovery mode enables `FATALITY_FREEROAM_RECOVERY=1`. It gives normal recovery five seconds before attempting a fallback. The newer candidate retains a detected arrest through the BUSTED fade, then attempts to reset the arrest state and restore control. This is distinct from recovery after death. The fallback should be checked on repeated events and does not establish a multiplayer respawn contract.
+The recovery mode enables `FATALITY_FREEROAM_RECOVERY=1`. It gives normal recovery five seconds before attempting a fallback. The newer candidate retains a detected arrest through the BUSTED fade, then attempts to reset the arrest state and restore control. After relocation, the latest revision clears wanted level, arrest state, and lingering tasks again at the safe point. This is distinct from recovery after death. The fallback should be checked on repeated events and does not establish a multiplayer respawn contract.
 
 ## ReVIvedMP integration
 
